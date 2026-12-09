@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paula — Asistente de Navegación</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="resplandor-ambiental"></div>
+
+  <main class="santuario-card">
+    <div class="emblema-luz">
+      <div class="halo-interior">
+        <span class="destello">✦</span>
+      </div>
+    </div>
+
+    <header class="cabecera">
+      <span class="etiqueta-sistema">ASISTENTE DE NAVEGACIÓN INTELIGENTE</span>
+      <h1>Paula</h1>
+      <p class="subtitulo">
+        Escribe el título exacto o el tema que deseas explorar; navegaré por tus plataformas y prepararé la reproducción al instante.
+      </p>
+    </header>
+
+    <section class="selector-plataformas" aria-label="Plataformas disponibles">
+      <button type="button" class="pill-plataforma activa" data-prefijo="Busca en YouTube ">
+        <span class="punto"></span> YouTube
+      </button>
+      <button type="button" class="pill-plataforma" data-prefijo="Reproduce en YouTube Music ">
+        <span class="punto"></span> YouTube Music
+      </button>
+      <button type="button" class="pill-plataforma" data-prefijo="Busca en YouTube Kids ">
+        <span class="punto"></span> YouTube Kids
+      </button>
+    </section>
+
+    <form class="barra-busqueda" id="formPaula">
+      <div class="campo-wrapper">
+        <svg class="icono-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input 
+          type="text" 
+          id="inputOrden" 
+          placeholder="Ej. Reproduce en YouTube Music música clásica instrumental..." 
+          required 
+          autocomplete="off"
+        >
+      </div>
+      <button type="submit" id="btnEnviar" class="btn-primario">
+        <span>Explorar</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </button>
+    </form>
+
+    <div class="sugerencias">
+      <span class="titulo-sugerencias">Comandos rápidos:</span>
+      <div class="chips-grid">
+        <button type="button" class="chip" data-orden="Busca en YouTube contenido similar a documentales de naturaleza">
+          Contenido similar en YouTube
+        </button>
+        <button type="button" class="chip" data-orden="Reproduce en YouTube Music Nocturnos de Chopin">
+          Reproducción exacta en Music
+        </button>
+        <button type="button" class="chip" data-orden="Busca en YouTube Kids cuentos animados educativos">
+          Explorar YouTube Kids
+        </button>
+      </div>
+    </div>
+
+    <footer class="panel-estado" id="panelEstado">
+      <div class="indicador-pulso" id="pulsoEstado"></div>
+      <p id="estado">En espera de tu instrucción para iniciar Chrome.</p>
+    </footer>
+  </main>
+
+  <script>
+    const form = document.getElementById('formPaula');
+    const input = document.getElementById('inputOrden');
+    const btn = document.getElementById('btnEnviar');
+    const estado = document.getElementById('estado');
+    const panelEstado = document.getElementById('panelEstado');
+    const pills = document.querySelectorAll('.pill-plataforma');
+    const chips = document.querySelectorAll('.chip');
+
+    pills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        pills.forEach(p => p.classList.remove('activa'));
+        pill.classList.add('activa');
+        input.value = pill.dataset.prefijo;
+        input.focus();
+      });
+    });
+
+    chips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        input.value = chip.dataset.orden;
+        input.focus();
+      });
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const orden = input.value.trim();
+      if (!orden) return;
+
+      btn.disabled = true;
+      panelEstado.className = 'panel-estado cargando';
+      estado.textContent = 'Paula está abriendo Google Chrome y ejecutando tu búsqueda...';
+
+      try {
+        const res = await fetch('/orden', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orden })
+        });
+        const data = await res.json();
+        panelEstado.className = data.ok ? 'panel-estado exito' : 'panel-estado error';
+        estado.textContent = data.mensaje;
+      } catch (err) {
+        panelEstado.className = 'panel-estado error';
+        estado.textContent = 'No se pudo conectar con el servidor local. Verifica que node paula.js esté activo.';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
